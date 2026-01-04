@@ -1,0 +1,56 @@
+name: Manual Test Execution
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_file:
+        description: 'Test file to run (leave empty for all tests)'
+        required: false
+        default: ''
+      python_version:
+        description: 'Python version'
+        required: true
+        default: '3.12'
+        type: choice
+        options:
+          - '3.9'
+          - '3.10'
+          - '3.11'
+          - '3.12'
+
+jobs:
+  manual-test:
+    name: Manual Test Execution
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python ${{ inputs.python_version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python_version }}
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Run specific tests
+      if: ${{ inputs.test_file != '' }}
+      run: |
+        pytest ${{ inputs.test_file }} -v --html=report.html --self-contained-html
+    
+    - name: Run all tests
+      if: ${{ inputs.test_file == '' }}
+      run: |
+        pytest -v --html=report.html --self-contained-html
+    
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: manual-test-results
+        path: report.html
+        retention-days: 7
